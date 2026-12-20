@@ -8,19 +8,15 @@ The app runs locally in the browser. It does not need a database or an internet 
 
 ### Mac
 
-1. Open `Executables/Mutational Accessibility.app`.
-2. If macOS blocks the app, right-click it and choose **Open**. The app is not signed with an Apple developer certificate.
+1. Download `Executables/Mutational-Accessibility-Mac.zip` and unzip it.
+2. Open `Mutational Accessibility.app`.
+3. If macOS blocks the app, right-click it and choose **Open**. The app is not signed with an Apple developer certificate.
 
 ### Windows
 
-Open `Executables/Mutational Accessibility.exe`.
+Open `Executables/Mutational Accessibility.exe`, or unzip `Executables/Mutational-Accessibility-Windows.zip` and open the program inside.
 
 The app opens in the default browser. Close that browser tab to quit. On Windows, you can also right-click the tray icon and choose **Quit**. On Mac, you can also quit from the Dock.
-
-`Executables/` also contains zip copies of the same builds:
-
-- `Mutational-Accessibility-Mac.zip`
-- `Mutational-Accessibility-Windows.zip`
 
 ## Use the pages
 
@@ -86,7 +82,7 @@ The build needs Go. On Mac it also needs `iconutil` and `codesign`. The build sc
 ./scripts/build-apps.sh
 ```
 
-The new Mac app, Windows program, and zip files are written to `Executables/`.
+The Mac zip, Windows program, and Windows zip are written to `Executables/`. The unzipped Mac app is not kept there, because GitHub shows a Mac app as a folder.
 
 ## Project layout
 
@@ -96,4 +92,4 @@ The new Mac app, Windows program, and zip files are written to `Executables/`.
 | `desktop/` | Local app that opens the page |
 | `assets/` | Mac and Windows app icons |
 | `scripts/` | Start and build scripts |
-| `Executables/` | Current Mac and Windows builds |
+| `Executables/` | Mac zip, Windows program, and Windows zip |

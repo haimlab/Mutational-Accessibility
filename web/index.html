@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Mutational Accessibility</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="stylesheet" href="styles.css?v=folders">
+</head>
+<body data-page="standard">
+  <main class="sheet">
+    <header class="mast">
+      <p class="eyebrow">Amino acid accessibility</p>
+      <h1 class="title">
+        <img class="app-logo" src="assets/logo.png" alt="">
+        <span>Mutational <em>Accessibility</em></span>
+      </h1>
+      <img class="strand" src="assets/strand.svg" alt="">
+      <p class="lede">Start from a baseline codon, take a few substitutions, and see how often each amino acid appears.</p>
+      <nav class="page-bar" aria-labelledby="page-bar-label">
+        <p class="page-bar-label" id="page-bar-label">Choose a page</p>
+        <div class="page-switch">
+          <a class="tab is-active" href="#standard" data-page="standard">All-AA Access</a>
+          <a class="tab" href="#target" data-page="target">Target AA Access</a>
+          <a class="tab" href="#about" data-page="about">About</a>
+        </div>
+      </nav>
+    </header>
+
+    <form id="walk-form" class="deck" novalidate>
+      <div class="field">
+        <p class="label required" id="codon-label">Baseline codon</p>
+        <div class="tiles" role="group" aria-labelledby="codon-label" aria-describedby="codon-note">
+          <input id="base-0" class="tile" maxlength="1" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="First base of the baseline codon">
+          <input id="base-1" class="tile" maxlength="1" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Second base of the baseline codon">
+          <input id="base-2" class="tile" maxlength="1" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Third base of the baseline codon">
+        </div>
+        <p class="field-note" id="codon-note"></p>
+        <p class="field-hint">A, C, G, or U</p>
+      </div>
+
+      <div class="field field-target">
+        <p class="label required" id="target-label">Target AA</p>
+        <div class="target-shell">
+          <input id="target" class="target-input" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-labelledby="target-label" aria-describedby="target-note">
+          <span class="target-ghost" id="target-ghost">EX: T</span>
+        </div>
+        <p class="field-note" id="target-note"></p>
+        <p class="field-hint">One letter, not Stop</p>
+      </div>
+
+      <div class="field">
+        <p class="label required" id="steps-label">Allowed substitutions</p>
+        <div class="stepper">
+          <button class="stepper-btn" type="button" data-step="-1" aria-label="Decrease allowed substitutions">−</button>
+          <input id="steps" class="stepper-input" type="number" inputmode="numeric" min="1" max="20" value="3" aria-labelledby="steps-label" aria-describedby="steps-note" required>
+          <button class="stepper-btn" type="button" data-step="1" aria-label="Increase allowed substitutions">+</button>
+        </div>
+        <p class="field-note" id="steps-note"></p>
+        <p class="field-hint">1 to 20</p>
+      </div>
+
+      <div class="field">
+        <p class="label required" id="walks-label">No. of iterations</p>
+        <div class="stepper">
+          <button class="stepper-btn" type="button" data-step="-1" aria-label="Decrease number of iterations">−</button>
+          <input id="walks" class="stepper-input stepper-input-wide" type="number" inputmode="numeric" min="1" max="100000" value="1000" aria-labelledby="walks-label" aria-describedby="walks-note" required>
+          <button class="stepper-btn" type="button" data-step="1" aria-label="Increase number of iterations">+</button>
+        </div>
+        <p class="field-note" id="walks-note"></p>
+        <p class="field-hint">1 to 100,000</p>
+      </div>
+
+      <div class="deck-end">
+        <button class="ghost weights-open" type="button" id="weights-open"><span>Edit weights</span><span class="weights-flag" id="weights-flag" hidden>Custom</span></button>
+        <button class="run" type="submit">Run</button>
+      </div>
+    </form>
+
+    <dialog id="weights-dialog" class="weights-dialog">
+      <form id="weights-form">
+        <div class="weights-head">
+          <h2>Substitution weights</h2>
+          <p>Each row is the base you have, each column the base it changes into. Weights in a row are divided by that row's sum, and a weight of zero never happens.</p>
+          <p class="weights-key"><span class="weight-fixed" aria-hidden="true">—</span> A base cannot stay itself, so the diagonal is fixed.</p>
+        </div>
+        <div class="weights-scroll">
+          <table class="weights-table">
+            <caption class="sr-only">Substitution weight for each pair of bases</caption>
+            <thead>
+              <tr>
+                <th scope="col">From</th>
+                <th scope="col">To A</th>
+                <th scope="col">To C</th>
+                <th scope="col">To G</th>
+                <th scope="col">To U</th>
+              </tr>
+            </thead>
+            <tbody id="weights-body"></tbody>
+          </table>
+        </div>
+        <p class="field-note" id="weights-error"></p>
+        <div class="weights-actions">
+          <button class="text-btn weights-reset" type="button" id="weights-reset">Reset to default</button>
+          <div class="weights-buttons">
+            <button class="text-btn" type="button" id="weights-cancel">Cancel</button>
+            <button class="weights-save" type="submit">Use these weights</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <section id="standard-results" class="results" hidden>
+      <div class="results-card">
+        <div class="stale-note" hidden><span>Inputs changed since this run.</span><button type="button" class="stale-run">Run again to update</button></div>
+        <div class="results-bar">
+          <div class="results-copy">
+            <p class="workflow-line">All-AA Access</p>
+            <p id="start-line" class="start-line" aria-live="polite"></p>
+            <p id="run-meta" class="run-meta"></p>
+            <p id="sum-line" class="sum-line"></p>
+          </div>
+          <div class="results-tools">
+            <div class="sort-control">
+              <p class="sort-label" id="sort-label">Sort by</p>
+              <div class="sort-switch" role="group" aria-labelledby="sort-label">
+                <button type="button" class="sort-mode" data-row-sort="alpha">A–Z</button>
+                <button type="button" class="sort-mode" data-row-sort="sidechain">Chemical property</button>
+              </div>
+            </div>
+            <button id="download" class="download" type="button">Download Excel</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table id="fraction-table">
+            <caption class="sr-only">Amino acid counts after each substitution. Choose a mutation column to sort by count, or use A–Z or Chemical property.</caption>
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="target-results" class="results" hidden>
+      <div class="results-card">
+        <div class="stale-note" hidden><span>Inputs changed since this run.</span><button type="button" class="stale-run">Run again to update</button></div>
+        <div class="results-bar">
+          <div class="results-copy">
+            <p id="target-workflow-line" class="workflow-line"></p>
+            <p id="target-start-line" class="start-line" aria-live="polite"></p>
+            <p id="target-run-meta" class="run-meta"></p>
+            <p id="target-sum-line" class="sum-line"></p>
+          </div>
+          <button id="target-download" class="download" type="button">Download Excel</button>
+        </div>
+        <div class="table-scroll">
+          <table id="target-table">
+            <caption class="sr-only">Target counts after each mutation. Open Reached by this round to see the codon that first made the target.</caption>
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="chart-panel">
+          <div class="chart-head">
+            <p class="chart-kicker">How the runs split</p>
+            <ul class="chart-legend">
+              <li><span class="swatch is-reached"></span>Reached</li>
+              <li><span class="swatch is-stop"></span>Ended at stop codon</li>
+              <li><span class="swatch is-search"></span>Stopped / Target not reached</li>
+            </ul>
+          </div>
+          <svg id="target-chart" class="target-chart" role="img" aria-label="Reached, ended at stop codon, and stopped / target not reached from the baseline codon through each allowed substitution"></svg>
+          <p id="chart-scale" class="chart-scale"></p>
+          <p id="chart-tip" class="chart-tip" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="about-page" class="about">
+      <article class="about-card">
+        <h2>What Mutational Accessibility does</h2>
+        <p>You start from a baseline codon and let it take a few one-base substitutions. Each change picks a position at random, then a new base from the substitution weights. After many independent iterations, the page reports how often each amino acid appears.</p>
+      </article>
+
+      <div class="outcome about-workflows">
+        <article>
+          <h3>All-AA Access</h3>
+          <dl>
+            <div class="pair"><dt>Counts</dt><dd>Where each run is at that round, including runs that later mutate away.</dd></div>
+            <div class="pair"><dt>Stops</dt><dd>A stop codon is one more amino acid in the table. The run keeps going.</dd></div>
+            <div class="pair"><dt>Output</dt><dd>Every amino acid that appeared. Each column sums to the number of iterations.</dd></div>
+          </dl>
+        </article>
+        <article>
+          <h3>Target AA Access</h3>
+          <dl>
+            <div class="pair"><dt>Counts</dt><dd>How many runs have reached the target by that round, given a maximum of allowed substitutions.</dd></div>
+            <div class="pair"><dt>Stops</dt><dd>A run that hits a stop codon before the target ends there and is a failure. Stop is not a target.</dd></div>
+            <div class="pair"><dt>Output</dt><dd>Reached, new this round, ended at stop codon, and stopped / target not reached. Those four always add up to the number of iterations.</dd></div>
+          </dl>
+        </article>
+      </div>
+
+      <article class="about-card">
+        <h2>How the count is made</h2>
+        <div class="steps">
+          <article>
+            <p class="step-no">1</p>
+            <h3>Position</h3>
+            <p>One of the three letters is picked. Each position has an equal chance, 1/3. Weights are not used here.</p>
+          </article>
+          <article>
+            <p class="step-no">2</p>
+            <h3>New base</h3>
+            <p>The weight row for the base already there is used. Zero is skipped. Each remaining weight is divided by their sum. A base cannot stay itself.</p>
+          </article>
+          <article>
+            <p class="step-no">3</p>
+            <h3>Amino acid</h3>
+            <p>The new codon is translated. What happens next depends on the page you are on.</p>
+          </article>
+          <article>
+            <p class="step-no">4</p>
+            <h3>Add the runs</h3>
+            <p>The whole path is repeated for the number of iterations, usually 1,000. Each run starts again from the baseline codon you typed.</p>
+          </article>
+        </div>
+        <div class="outcome">
+          <article>
+            <h3>All-AA · add the runs</h3>
+            <p>At every round, the run is counted for whichever amino acid it is on at that moment. If it mutates away later, that later round is counted for the new amino acid. The number in a cell can go down from one round to the next.</p>
+          </article>
+          <article>
+            <h3>Target AA · add the runs</h3>
+            <p>Once a run reaches the target, it stops mutating. That success is counted for this round and every later round. A run that hits a stop codon first ends there as a failure. The reached total can only stay the same or go up.</p>
+          </article>
+        </div>
+      </article>
+
+      <article class="about-card worked">
+        <h3>From A, with the default weights</h3>
+        <p>0.047 to C, 0.108 to G, 0.082 to U. Sum 0.237. A to A is not allowed.</p>
+        <ul class="chances">
+          <li><span>C</span><strong>19.8%</strong></li>
+          <li><span>G</span><strong>45.6%</strong></li>
+          <li><span>U</span><strong>34.6%</strong></li>
+        </ul>
+        <p>Each base has its own sum. From G, 0.25 to A is 70.4%, because that row sums to 0.355.</p>
+      </article>
+
+      <div class="outcome">
+        <article>
+          <h3>Example · All-AA</h3>
+          <dl>
+            <div class="pair"><dt>Input</dt><dd>Baseline GUA, 3 allowed substitutions, 1,000 iterations.</dd></div>
+            <div class="pair"><dt>Output</dt><dd>Open Valine to see GUU, GUC, GUA, and GUG. Those four counts add up to the valine total. GUA is tagged as the baseline codon.</dd></div>
+          </dl>
+        </article>
+        <article>
+          <h3>Example · target T</h3>
+          <dl>
+            <div class="pair"><dt>Input</dt><dd>Baseline GUA, 3 allowed substitutions, 1,000 iterations, target T.</dd></div>
+            <div class="pair"><dt>Output</dt><dd>If run 56 first reaches T at ACA in round 2, it counts as a success in rounds 2 and 3, and it is not mutated again. Open Reached by this round to see ACA, ACU, ACC, and ACG.</dd></div>
+          </dl>
+        </article>
+      </div>
+
+      <article class="about-card">
+        <h2>On the pages</h2>
+        <dl>
+          <div class="pair"><dt>Sort</dt><dd>On All-AA Access, click a mutation heading to sort by count. A–Z orders by one-letter code. Chemical property uses Stop, then acidic, basic, polar, special, hydrophobic, aromatic.</dd></div>
+          <div class="pair"><dt>Open</dt><dd>Click an amino acid name, or Reached by this round, to see the codon split. Click again to close.</dd></div>
+          <div class="pair"><dt>Weights</dt><dd>Edit weights, then Use these weights. The diagonal cannot be edited. Reset to default restores the built-in table.</dd></div>
+          <div class="pair"><dt>Download</dt><dd>All-AA Access: Results is the amino acid table, Codons lists each codon. Target AA Access: Summary is the four rows, Codons lists first-reach and reached-by-this-round for each target codon.</dd></div>
+        </dl>
+      </article>
+
+      <article class="about-card about-credits">
+        <h2>Credits</h2>
+        <p>Developed in this laboratory, under the guidance of the lab.</p>
+        <p>Department and university to be added.</p>
+      </article>
+    </section>
+  </main>
+  <script type="module" src="src/app.js?v=folders"></script>
+</body>
+</html>
